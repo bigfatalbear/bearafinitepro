@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/build-worklets.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/build-worklets.mjs",
+    "build:worklets": "node scripts/build-worklets.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
@@ -26,6 +29,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.14.0",
     "tailwindcss": "^4.3.5",

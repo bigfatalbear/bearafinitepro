@@ -5,8 +5,7 @@ import { estimateKey } from "./dsp/key";
 import { transformPitch } from "./dsp/transform";
 import { encodeWav } from "./dsp/wav";
 import { frequencyToCents, frequencyToMidi, midiToNoteName } from "./dsp/pitch";
-import pitchWorkletUrl from "./worklets/pitch-processor.ts?url";
-import meterWorkletUrl from "./worklets/meter-processor.ts?url";
+const workletUrl = (name: string): string => new URL(`worklets/${name}.js`, document.baseURI).href;
 
 export interface EngineCallbacks {
   onPitch?: (data: PitchData) => void;
@@ -196,8 +195,8 @@ export class AudioEngine {
     if (this.workletsReady) return;
     if (!context.audioWorklet) throw new Error("AudioWorklet não disponível neste navegador.");
     await Promise.all([
-      context.audioWorklet.addModule(pitchWorkletUrl),
-      context.audioWorklet.addModule(meterWorkletUrl),
+      context.audioWorklet.addModule(workletUrl("pitch-processor")),
+      context.audioWorklet.addModule(workletUrl("meter-processor")),
     ]);
     this.pitchProcessor = new AudioWorkletNode(context, "pitch-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     this.meterProcessor = new AudioWorkletNode(context, "meter-processor", { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [2] });
