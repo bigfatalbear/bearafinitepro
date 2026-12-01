@@ -4,7 +4,7 @@ import { estimateBpm } from "./dsp/bpm";
 import { estimateKey } from "./dsp/key";
 import { transformPitch } from "./dsp/transform";
 import { encodeWav } from "./dsp/wav";
-import { frequencyToCents, frequencyToMidi, midiToNoteName } from "./dsp/pitch";
+import { detectPitchYIN, frequencyToCents, frequencyToMidi, midiToNoteName } from "./dsp/pitch";
 const workletUrl = (name: string): string => new URL(`worklets/${name}.js`, document.baseURI).href;
 
 export interface EngineCallbacks {
@@ -57,6 +57,10 @@ export class AudioEngine {
   private mediaRecorder: MediaRecorder | null = null;
   private recordedChunks: Blob[] = [];
   private workletsReady = false;
+  private workletsAvailable = false;
+  private fallbackAnalyser: AnalyserNode | null = null;
+  private fallbackFrame = 0;
+  private fallbackLast = 0;
   private effects: EffectSettings = DEFAULT_EFFECTS;
   private audio: AudioSettings = DEFAULT_AUDIO;
   private callbacks: EngineCallbacks;
@@ -91,6 +95,10 @@ export class AudioEngine {
       const context = new AudioContext({ latencyHint: this.audio.latencyHint });
       this.context = context;
       this.workletsReady = false;
+      this.workletsAvailable = false;
+      if (this.fallbackFrame) cancelAnimationFrame(this.fallbackFrame);
+      this.fallbackFrame = 0;
+      this.fallbackAnalyser = null;
       this.pitchProcessor = null;
       this.meterProcessor = null;
       this.correctionProcessor = null;
@@ -199,12 +207,18 @@ export class AudioEngine {
 
   private async ensureWorklets(context: AudioContext): Promise<void> {
     if (this.workletsReady) return;
-    if (!context.audioWorklet) throw new Error("AudioWorklet não disponível neste navegador.");
-    await Promise.all([
-      context.audioWorklet.addModule(workletUrl("pitch-processor")),
-      context.audioWorklet.addModule(workletUrl("meter-processor")),
-      context.audioWorklet.addModule(workletUrl("pitch-correction-processor")),
-    ]);
+    if (!context.audioWorklet) { this.startFallbackAnalysis(context); return; }
+    try {
+      await Promise.all([
+        context.audioWorklet.addModule(workletUrl("pitch-processor")),
+        context.audioWorklet.addModule(workletUrl("meter-processor")),
+        context.audioWorklet.addModule(workletUrl("pitch-correction-processor")),
+      ]);
+    } catch {
+      this.startFallbackAnalysis(context);
+      return;
+    }
+    this.workletsAvailable = true;
     this.correctionProcessor = new AudioWorkletNode(context, "pitch-correction-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     if (this.highPass && this.eqLow) {
       try { this.highPass.disconnect(this.eqLow); } catch { /* conexão já substituída */ }
@@ -230,6 +244,45 @@ export class AudioEngine {
     this.master?.connect(this.meterProcessor);
     this.meterProcessor.connect(this.ensureSilentDestination(context));
     this.workletsReady = true;
+  }
+
+  private startFallbackAnalysis(context: AudioContext): void {
+    this.workletsReady = true;
+    this.workletsAvailable = false;
+    this.fallbackAnalyser = context.createAnalyser();
+    this.fallbackAnalyser.fftSize = 2048;
+    this.inputGain?.connect(this.fallbackAnalyser);
+    this.fallbackAnalyser.connect(this.pitchSilence!);
+    const buffer = new Float32Array(2048);
+    const tick = (): void => {
+      this.fallbackFrame = requestAnimationFrame(tick);
+      const now = performance.now();
+      if (now - this.fallbackLast < 33 || !this.fallbackAnalyser) return;
+      this.fallbackLast = now;
+      this.fallbackAnalyser.getFloatTimeDomainData(buffer);
+      let peak = 0;
+      let sum = 0;
+      let clipping = 0;
+      for (let i = 0; i < buffer.length; i += 1) {
+        const value = buffer[i];
+        peak = Math.max(peak, Math.abs(value));
+        sum += value * value;
+        if (Math.abs(value) >= 0.99) clipping += 1;
+      }
+      const rms = Math.sqrt(sum / buffer.length);
+      const db = 20 * Math.log10(Math.max(1e-6, rms));
+      const { frequency, confidence } = detectPitchYIN(buffer, context.sampleRate);
+      const midi = frequency > 0 ? frequencyToMidi(frequency) : 0;
+      const { note, octave } = midi > 0 ? midiToNoteName(midi) : { note: "C", octave: 0 };
+      const clarity = db < this.audio.noiseGateDb ? 0 : Math.max(0, Math.min(1, (confidence - 0.4) / 0.6));
+      this.callbacks.onPitch?.({
+        frequency, midi, note, octave,
+        cents: midi > 0 ? (midi - Math.round(midi)) * 100 : 0,
+        confidence, rms, peak, clarity, timestamp: context.currentTime,
+      });
+      this.callbacks.onMeter?.({ peak, rms, lufs: db - 0.691, clipping });
+    };
+    this.fallbackFrame = requestAnimationFrame(tick);
   }
 
   private silentDestination: GainNode | null = null;
@@ -260,10 +313,12 @@ export class AudioEngine {
     this.stream = stream;
     this.micSource = context.createMediaStreamSource(stream);
     this.micSource.connect(this.inputGain!);
+    if (!this.workletsAvailable && this.fallbackAnalyser && !this.fallbackFrame) this.startFallbackAnalysis(context);
     this.emitState();
   }
 
   disableMicrophone(): void {
+    if (this.fallbackFrame) { cancelAnimationFrame(this.fallbackFrame); this.fallbackFrame = 0; }
     this.micSource?.disconnect();
     this.micSource = null;
     this.stream?.getTracks().forEach((track) => track.stop());
@@ -585,7 +640,7 @@ export class AudioEngine {
       sampleRate: context?.sampleRate ?? 0,
       baseLatency: context?.baseLatency ?? 0,
       outputLatency: context?.outputLatency ?? 0,
-      audioWorklet: this.workletsReady && Boolean(context?.audioWorklet),
+      audioWorklet: this.workletsAvailable,
       channels: context?.destination.channelCount ?? 0,
       bufferSize: context ? `${Math.round((context.baseLatency || 0) * context.sampleRate)} amostras` : "—",
     };
