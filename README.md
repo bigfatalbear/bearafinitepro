@@ -44,7 +44,7 @@ UI (React) → estado (Zustand) → AudioEngine → AudioWorklet/DSP → saída 
 
 - O React nunca processa áudio em tempo real. Dados de alta frequência ficam em refs fora do ciclo de renderização; a UI é atualizada no máximo a cada 100 ms.
 - `AudioEngine` possui o único `AudioContext` da sessão e todos os `AudioNode`. Nenhum nó é colocado no estado global.
-- Worklets: `pitch-processor` (YIN + RMS + clipping) e `meter-processor` (peak/RMS/LUFS aproximado).
+- Worklets: `pitch-processor` (YIN + RMS + clipping), `meter-processor` (peak/RMS/LUFS aproximado) e `pitch-correction-processor` (retune em tempo real com crossfade granular).
 - DSP puro em `src/audio/dsp`: conversões MIDI/cents, FFT, chromagram, BPM, score, WAV e phase vocoder.
 - Persistência em IndexedDB via `idb`; blobs de áudio são armazenados como `Blob`, não em memória React.
 

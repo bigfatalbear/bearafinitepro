@@ -43,6 +43,7 @@ export class AudioEngine {
   private delayWet: GainNode | null = null;
   private pitchProcessor: AudioWorkletNode | null = null;
   private meterProcessor: AudioWorkletNode | null = null;
+  private correctionProcessor: AudioWorkletNode | null = null;
   private analyser: AnalyserNode | null = null;
   private pitchSilence: GainNode | null = null;
   private monitorGain: GainNode | null = null;
@@ -197,7 +198,14 @@ export class AudioEngine {
     await Promise.all([
       context.audioWorklet.addModule(workletUrl("pitch-processor")),
       context.audioWorklet.addModule(workletUrl("meter-processor")),
+      context.audioWorklet.addModule(workletUrl("pitch-correction-processor")),
     ]);
+    this.correctionProcessor = new AudioWorkletNode(context, "pitch-correction-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+    if (this.highPass && this.eqLow) {
+      this.highPass.disconnect(this.eqLow);
+      this.highPass.connect(this.correctionProcessor);
+      this.correctionProcessor.connect(this.eqLow);
+    }
     this.pitchProcessor = new AudioWorkletNode(context, "pitch-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     this.meterProcessor = new AudioWorkletNode(context, "meter-processor", { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [2] });
     this.pitchProcessor.port.onmessage = (event: MessageEvent) => {
@@ -329,6 +337,12 @@ export class AudioEngine {
     }
     if (this.delayFeedback) this.ramp(this.delayFeedback.gain, Math.min(0.85, settings.delay.feedback));
     if (this.delayWet) this.ramp(this.delayWet.gain, settings.delay.enabled ? settings.delay.mix : 0);
+    this.correctionProcessor?.port.postMessage({
+      mode: settings.pitchCorrection.enabled ? settings.pitchCorrection.mode : "off",
+      key: settings.pitchCorrection.key,
+      scale: settings.pitchCorrection.scale,
+      retune: settings.pitchCorrection.retune,
+    });
     if (this.limiter) this.ramp(this.limiter.threshold, settings.limiterEnabled ? -1 : 0);
     if (this.master) this.ramp(this.master.gain, settings.masterGain);
     if (this.playbackGain) this.ramp(this.playbackGain.gain, 1);

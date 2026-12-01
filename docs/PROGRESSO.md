@@ -1,34 +1,24 @@
 # bearafinitepro — progresso
 
-Repo: https://github.com/bigfatalbear/bearafinitepro
-Branch padrão: main. Objetivo: PWA offline de estúdio vocal (React + TS + Vite + Tailwind + PWA).
+Repo: https://github.com/bigfatalbear/bearafinitepro · PWA: https://bigfatalbear.github.io/bearafinitepro/
 
-## Estado atual
+## Estado
 
-- [x] Repo criado, clonado em `Projects/bearafinitepro`.
-- [x] Scaffold: package.json, tsconfig strict, vite.config.ts (base `/bearafinitepro/`, vite-plugin-pwa), eslint.config.js, index.html, main.tsx.
-- [x] Dependências instaladas (React 19, Vite 8, Tailwind 4, PWA plugin, Zustand, idb, Vitest 5).
-- [x] Tipos em `src/types/index.ts` e `src/types/db.ts`.
-- [x] DSP: `pitch.ts` (YIN, conversões, escalas), `fft.ts`, `bpm.ts`, `key.ts`, `score.ts`, `wav.ts`, `transform.ts` (phase vocoder).
-- [x] Worklets: `pitch-processor.ts`, `meter-processor.ts`.
-- [x] `AudioEngine.ts` (grafo, mic, playback, loop, efeitos, reverb IR, gravação, export WAV, diagnóstico).
-- [x] IndexedDB via idb (`src/db/database.ts`) e stores Zustand (`src/store/useStudio.ts`, `src/audio/engine.ts`).
-- [ ] UI: App/routes/layout/páginas/componentes/canvas.
-- [ ] Ícones PNG + manifest validado.
-- [ ] Workflow GitHub Actions + deploy.
-- [ ] typecheck/lint/test/build e validação online.
+- [x] Repo, scaffold Vite/React/TS strict/Tailwind 4/PWA, dependências.
+- [x] DSP real: YIN, conversões MIDI/cents, escalas, FFT, chromagram, BPM, score, WAV, phase vocoder.
+- [x] Worklets: pitch, meter e pitch-correction (bundled via `scripts/build-worklets.mjs`).
+- [x] AudioEngine: microfone, playback, loop A/B, efeitos, IR sintética, mixer, gravação, export WAV, diagnóstico.
+- [x] IndexedDB via idb + Zustand (fora do ciclo de renderização para áudio em tempo real).
+- [x] UI: dashboard, afinador, playback, treino, gravação, biblioteca, relatórios, config, diagnóstico.
+- [x] Ícones PNG 192/512/maskable, manifest, service worker, GitHub Actions.
+- [x] typecheck, lint, 10 testes e build passando; deploy validado com 200 em index, manifest, ícones, sw e worklets.
 
-## Próximos passos
+## Pendências / limitações
 
-1. Rodar `npm run typecheck` e corrigir erros do código já escrito.
-2. Criar canvas (PitchCanvas, WaveformCanvas, SpectrumCanvas) e componentes UI.
-3. Montar rotas hash (dashboard, tuner, playback, training, recording, library, reports, settings, diagnostics).
-4. Gerar ícones PNG, workflow de deploy, README.
-5. Validar build e publicar.
+- Testes manuais de microfone, canto, PWA instalada e offline não executados neste ambiente (sem navegador/interação).
+- M4A depende do codec do navegador; pitch correction e pitch shift são aproximações DSP locais.
+- Latência é medida e exibida, nunca garantida.
 
-## Decisões técnicas
+## Comandos
 
-- Hash routing em vez de History API: GitHub Pages não tem fallback de rotas.
-- Tailwind 4 via `@tailwindcss/vite` (sem tailwind.config.ts).
-- Pitch shift/time stretch por phase vocoder offline (`transformPitch`), nunca `playbackRate`.
-- Dados de áudio ficam apenas no dispositivo; sem backend.
+`npm run dev` · `npm run typecheck` · `npm run lint` · `npm run test` · `npm run build` · `npm run preview`

@@ -8,7 +8,7 @@ import { WaveformCanvas } from "../canvas/WaveformCanvas";
 import { SpectrumCanvas } from "../canvas/SpectrumCanvas";
 import { importAudioFile } from "../utils/audio";
 import { NOTE_NAMES, noteNameToMidi } from "../audio/dsp/pitch";
-import type { NoteName, Project, TrackMeta } from "../types";
+import type { NoteName, Project, ScaleType, TrackMeta } from "../types";
 
 function emptyProject(): Project {
   return { id: crypto.randomUUID(), name: "Treino Vocal 01", trackId: null, key: "C", scale: "chromatic", bpm: 0, transpose: 0, tempoRate: 1, loopStart: 0, loopEnd: 0, loopEnabled: false, effects: useStudio.getState().settings.effects, profileId: null, createdAt: Date.now(), updatedAt: Date.now() };
@@ -143,6 +143,11 @@ export function PlaybackPage() {
           <Knob label="Master" value={project.effects.masterGain} min={0} max={1} onChange={(value) => updateEffect("masterGain", value)} format={(value) => `${Math.round(value * 100)}%`} />
         </div>
         <div className="flex flex-wrap gap-3">{[["Compressor", "compressor"], ["Reverb", "reverb"], ["Delay", "delay"]].map(([label, key]) => <Button key={key} variant={project.effects[key as "compressor"].enabled ? "primary" : "ghost"} onClick={() => { const group = key as "compressor"; updateEffect(group, { ...project.effects[group], enabled: !project.effects[group].enabled } as never); }}>{label}: {project.effects[key as "compressor"].enabled ? "ON" : "OFF"}</Button>)}</div>
+        <div className="flex flex-wrap items-center gap-3"><Knob label="Retune" value={project.effects.pitchCorrection.retune} min={0} max={1} onChange={(value) => updateEffect("pitchCorrection", { ...project.effects.pitchCorrection, retune: value })} format={(value) => `${Math.round(value * 100)}%`} />
+          <select aria-label="Modo de correção" value={project.effects.pitchCorrection.mode} onChange={(event) => updateEffect("pitchCorrection", { ...project.effects.pitchCorrection, mode: event.target.value as typeof project.effects.pitchCorrection.mode })} className="rounded-lg border border-white/10 bg-background p-3"><option value="off">Correção OFF</option><option value="natural">Natural</option><option value="pop">Pop</option><option value="hard">Hard</option></select>
+          <select aria-label="Tom da correção" value={project.effects.pitchCorrection.key} onChange={(event) => updateEffect("pitchCorrection", { ...project.effects.pitchCorrection, key: event.target.value as NoteName })} className="rounded-lg border border-white/10 bg-background p-3">{NOTE_NAMES.map((note) => <option key={note}>{note}</option>)}</select>
+          <select aria-label="Escala da correção" value={project.effects.pitchCorrection.scale} onChange={(event) => updateEffect("pitchCorrection", { ...project.effects.pitchCorrection, scale: event.target.value as ScaleType })} className="rounded-lg border border-white/10 bg-background p-3"><option value="chromatic">Chromatic</option><option value="major">Major</option><option value="minor">Minor</option></select>
+        </div>
       </section>
 
       <section className="panel flex flex-wrap items-center gap-4 p-5"><h2 className="font-semibold">Biblioteca de playbacks</h2>
