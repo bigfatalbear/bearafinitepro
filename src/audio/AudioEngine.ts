@@ -273,7 +273,7 @@ export class AudioEngine {
       const db = 20 * Math.log10(Math.max(1e-6, rms));
       const { frequency, confidence } = detectPitchYIN(buffer, context.sampleRate);
       const midi = frequency > 0 ? frequencyToMidi(frequency) : 0;
-      const { note, octave } = midi > 0 ? midiToNoteName(midi) : { note: "C", octave: 0 };
+      const { note, octave } = midi > 0 ? midiToNoteName(midi) : { note: "C" as PitchData["note"], octave: 0 };
       const clarity = db < this.audio.noiseGateDb ? 0 : Math.max(0, Math.min(1, (confidence - 0.4) / 0.6));
       this.callbacks.onPitch?.({
         frequency, midi, note, octave,
