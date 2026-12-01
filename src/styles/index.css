@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #090a0f;
+  --color-surface: #141826;
+  --color-cyan: #00f5d4;
+  --color-purple: #9b5de5;
+  --color-magenta: #f15bb5;
+  --color-good: #00ff87;
+  --color-yellow: #fee440;
+  --color-red: #ff0055;
+  --color-text-secondary: #a7afbf;
+  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, monospace;
+}
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body { margin: 0; background: var(--color-background); color: #fff; font-family: Inter, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .45; }
+:focus-visible { outline: 2px solid var(--color-cyan); outline-offset: 2px; }
+input[type="range"] { accent-color: var(--color-cyan); }
+.panel { background: var(--color-surface); border: 1px solid #232a3d; border-radius: 14px; }
+.led { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+.label { font-size: 11px; letter-spacing: .14em; color: var(--color-text-secondary); text-transform: uppercase; }
+.readout { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #2b3350; border-radius: 8px; }
