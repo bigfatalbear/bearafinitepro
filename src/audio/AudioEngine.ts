@@ -90,6 +90,11 @@ export class AudioEngine {
     if (!this.context || this.context.state === "closed") {
       const context = new AudioContext({ latencyHint: this.audio.latencyHint });
       this.context = context;
+      this.workletsReady = false;
+      this.pitchProcessor = null;
+      this.meterProcessor = null;
+      this.correctionProcessor = null;
+      this.silentDestination = null;
       this.buildGraph(context);
     }
     return this.context;
@@ -202,7 +207,7 @@ export class AudioEngine {
     ]);
     this.correctionProcessor = new AudioWorkletNode(context, "pitch-correction-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
     if (this.highPass && this.eqLow) {
-      this.highPass.disconnect(this.eqLow);
+      try { this.highPass.disconnect(this.eqLow); } catch { /* conexão já substituída */ }
       this.highPass.connect(this.correctionProcessor);
       this.correctionProcessor.connect(this.eqLow);
     }
@@ -255,8 +260,6 @@ export class AudioEngine {
     this.stream = stream;
     this.micSource = context.createMediaStreamSource(stream);
     this.micSource.connect(this.inputGain!);
-    this.master?.disconnect(this.meterProcessor!);
-    this.master?.connect(this.meterProcessor!);
     this.emitState();
   }
 
