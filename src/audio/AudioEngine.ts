@@ -226,7 +226,7 @@ export class AudioEngine {
       this.correctionProcessor.connect(this.eqLow);
     }
     this.pitchProcessor = new AudioWorkletNode(context, "pitch-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
-    this.meterProcessor = new AudioWorkletNode(context, "meter-processor", { numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [2] });
+    this.meterProcessor = new AudioWorkletNode(context, "meter-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
     this.pitchProcessor.port.onmessage = (event: MessageEvent) => {
       const data = event.data as Omit<PitchData, "clarity"> & { type: string };
       if (data.type !== "pitch") return;
