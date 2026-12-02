@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMicDevices } from "../hooks/useMicDevices";
 import { engine } from "../audio/engine";
 import { useStudio } from "../store/useStudio";
 import { clearAllData, storageUsage } from "../db/database";
@@ -18,6 +19,7 @@ export function SettingsPage() {
   const [name, setName] = useState("Minha voz");
   const [confirmReset, setConfirmReset] = useState(false);
   const [usage, setUsage] = useState({ usage: 0, quota: 0 });
+  const { devices, requestAccess } = useMicDevices();
 
   const updateAudio = (patch: Partial<AudioSettings>): void => {
     const audio = { ...settings.audio, ...patch };
@@ -51,6 +53,16 @@ export function SettingsPage() {
         <Knob label="Noise gate dB" value={settings.audio.noiseGateDb} min={-70} max={-10} onChange={(value) => updateAudio({ noiseGateDb: value })} format={(value) => `${Math.round(value)}`} />
         <Knob label="A4 Hz" value={settings.audio.referenceA} min={432} max={446} step={1} onChange={(value) => updateAudio({ referenceA: Math.round(value) })} format={(value) => `${Math.round(value)}`} />
       </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="min-w-56 flex-1 text-sm"><span className="mb-2 block text-text-secondary">Microfone</span>
+          <select aria-label="Microfone" value={settings.audio.inputDeviceId ?? ""} onChange={(event) => updateAudio({ inputDeviceId: event.target.value || null })} className="w-full rounded-lg border border-white/10 bg-background p-3">
+            <option value="">Padrão do sistema</option>
+            {devices.map((device) => <option key={device.deviceId} value={device.deviceId}>{device.label || `Microfone ${device.deviceId.slice(0, 6)}`}</option>)}
+          </select>
+        </label>
+        <Button variant="ghost" onClick={() => void requestAccess()}>Permitir microfone / atualizar lista</Button>
+      </div>
+      <p className="text-xs text-text-secondary">O dispositivo escolhido é usado ao ativar o microfone. Toque em “Permitir microfone” para ver os nomes dos dispositivos.</p>
       <div className="flex flex-wrap gap-3"><Button variant={settings.audio.monitorEnabled ? "primary" : "ghost"} onClick={() => updateAudio({ monitorEnabled: !settings.audio.monitorEnabled })}>Monitor {settings.audio.monitorEnabled ? "ON" : "OFF"}</Button>
         <Button variant="ghost" onClick={() => updateAudio({ latencyHint: settings.audio.latencyHint === "interactive" ? "balanced" : "interactive" })}>Latência: {settings.audio.latencyHint}</Button></div>
       {settings.audio.monitorEnabled && <p className="text-sm text-yellow">⚠ Monitoramento ativo — use fones de ouvido para evitar microfonia.</p>}

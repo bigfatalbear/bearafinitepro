@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Mic, MicOff } from "lucide-react";
+import { useMicDevices } from "../hooks/useMicDevices";
 import { engine } from "../audio/engine";
 import { useStudio } from "../store/useStudio";
 import { Button, MetricCard, StatusIndicator } from "../components/ui";
@@ -15,18 +16,18 @@ export function TunerPage() {
   const settings = useStudio((state) => state.settings);
   const toast = useStudio((state) => state.toast);
   const [micOn, setMicOn] = useState(false);
-  const [deviceId, setDeviceId] = useState("");
-  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const { devices, requestAccess } = useMicDevices();
 
-  useEffect(() => {
-    if (!navigator.mediaDevices?.enumerateDevices) return;
-    navigator.mediaDevices.enumerateDevices().then((list) => setDevices(list.filter((device) => device.kind === "audioinput"))).catch(() => undefined);
-  }, [micOn]);
+  const selectDevice = (id: string): void => {
+    const audio = { ...settings.audio, inputDeviceId: id || null };
+    void useStudio.getState().setSettings({ ...settings, audio });
+    engine.setAudioSettings(audio);
+  };
 
   const toggleMic = async (): Promise<void> => {
     try {
       if (micOn) { engine.disableMicrophone(); setMicOn(false); }
-      else { await engine.enableMicrophone(deviceId || settings.audio.inputDeviceId); setMicOn(true); toast("success", "Microfone ativado."); }
+      else { await engine.enableMicrophone(settings.audio.inputDeviceId); setMicOn(true); toast("success", "Microfone ativado."); }
     } catch (error) {
       toast("error", `Não foi possível acessar o microfone: ${error instanceof Error ? error.message : "permissão negada"}`);
     }
@@ -64,10 +65,11 @@ export function TunerPage() {
     </div>
 
     <section className="panel space-y-3 p-5"><h2 className="font-semibold">Dispositivo de entrada</h2>
-      <select aria-label="Dispositivo de entrada" value={deviceId} onChange={(event) => setDeviceId(event.target.value)} className="w-full rounded-lg border border-white/10 bg-background p-3">
+      <select aria-label="Dispositivo de entrada" value={settings.audio.inputDeviceId ?? ""} onChange={(event) => selectDevice(event.target.value)} className="w-full rounded-lg border border-white/10 bg-background p-3">
         <option value="">Padrão do sistema</option>
         {devices.map((device) => <option key={device.deviceId} value={device.deviceId}>{device.label || `Microfone ${device.deviceId.slice(0, 6)}`}</option>)}
       </select>
+      <Button variant="ghost" onClick={() => void requestAccess()}>Permitir microfone / atualizar lista</Button>
     </section>
   </div>;
 }

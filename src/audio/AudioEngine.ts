@@ -300,9 +300,10 @@ export class AudioEngine {
     await this.resume();
     await this.ensureWorklets(context);
     this.disableMicrophone();
+    const selectedId = deviceId ?? this.audio.inputDeviceId ?? null;
     const constraints: MediaStreamConstraints = {
       audio: {
-        deviceId: deviceId ? { exact: deviceId } : undefined,
+        deviceId: selectedId ? { exact: selectedId } : undefined,
         echoCancellation: false,
         noiseSuppression: false,
         autoGainControl: false,
