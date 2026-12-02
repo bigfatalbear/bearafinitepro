@@ -176,8 +176,8 @@ export class AudioEngine {
     this.inputGain.connect(this.pitchSilence);
 
     this.monitorGain.connect(this.master);
-    this.reverbWet.connect(this.master);
-    this.delayWet.connect(this.master);
+    this.reverbWet.connect(this.monitorGain);
+    this.delayWet.connect(this.monitorGain);
     this.playbackGain.connect(this.playbackPan);
     this.playbackPan.connect(this.master);
     this.master.connect(this.limiter);
@@ -304,7 +304,7 @@ export class AudioEngine {
     const constraints: MediaStreamConstraints = {
       audio: {
         deviceId: selectedId ? { exact: selectedId } : undefined,
-        echoCancellation: false,
+        echoCancellation: true,
         noiseSuppression: false,
         autoGainControl: false,
       },
